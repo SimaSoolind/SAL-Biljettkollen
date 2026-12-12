@@ -16,20 +16,38 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // Räknar ut vad ett antal biljetter kostar.
 app.get('/api/pris', (req, res) => {
-  const summa = eval(BILJETTPRIS + ' * ' + req.query.antal);
-  res.json({ antal: req.query.antal, summa });
+  // Gör om texten från adressen till ett tal
+  const antal = Number(req.query.antal);
+  // Godtar bara heltal mellan 1 och 20, annars skickas ett felmeddelande
+  if (!Number.isInteger(antal) || antal < 1 || antal > 20) {
+    return res
+      .status(400)
+      .json({ fel: 'antal måste vara ett heltal mellan 1 och 20' });
+  }
+  // Räknar ut summan med vanlig multiplikation, utan eval
+  res.json({ antal, summa: BILJETTPRIS * antal });
 });
 
 app.get('/api/bokningar', (req, res) => res.json({ bokningar }));
 
 app.post('/api/bokningar', (req, res) => {
   const { namn, antal } = _.pick(req.body, ['namn', 'antal']);
-  const namnOk = typeof namn === 'string' && namn.trim().length > 0 && namn.length <= 60;
+  const namnOk =
+    typeof namn === 'string' && namn.trim().length > 0 && namn.length <= 60;
   const antalOk = Number.isInteger(antal) && antal >= 1 && antal <= 20;
   if (!namnOk || !antalOk) {
-    return res.status(400).json({ fel: 'namn måste vara text och antal ett heltal mellan 1 och 20' });
+    return res
+      .status(400)
+      .json({
+        fel: 'namn måste vara text och antal ett heltal mellan 1 och 20',
+      });
   }
-  const bokning = { id: bokningar.length + 1, namn: namn.trim(), antal, summa: BILJETTPRIS * antal };
+  const bokning = {
+    id: bokningar.length + 1,
+    namn: namn.trim(),
+    antal,
+    summa: BILJETTPRIS * antal,
+  };
   bokningar.push(bokning);
   res.status(201).json({ bokning });
 });
